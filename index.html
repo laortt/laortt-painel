@@ -298,6 +298,34 @@ tr.me td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
 .note{font-size:13px;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
 .note.gold{background:var(--gold-wash);border-color:var(--gold-line);color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ck-card{display:flex;flex-direction:column;gap:14px;padding:20px}
+.ck-card.ck-fim{border-color:var(--good)}
+.ck-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ck-passos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.ck-passo{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:start;padding:8px 0;position:relative;color:var(--muted)}
+.ck-passo:not(:last-child)::after{content:"";position:absolute;left:16px;top:40px;bottom:-6px;width:2px;background:var(--line)}
+.ck-passo.ok:not(:last-child)::after{background:var(--good)}
+.ck-n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line-2);background:var(--surface);color:var(--muted)}
+.ck-passo.ok .ck-n{background:var(--good);border-color:var(--good);color:#fff}
+.ck-passo.atual .ck-n{border-color:var(--gold);background:var(--gold-wash);color:var(--ink)}
+.ck-passo.atual,.ck-passo.ok{color:var(--ink)}
+.ck-pt b{display:block;font-size:15.5px}
+.ck-pt small{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.ck-card .btn-big{padding:16px 20px;font-size:17px;width:100%;justify-content:center}
+.ck-prox{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ck-prox:last-child{border-bottom:0}
+.ck-prox-d{font-weight:600;text-transform:capitalize}
+table.tbl.ck-tbl{min-width:0}
+.ck-tbl td,.ck-tbl th{white-space:nowrap;padding-left:8px;padding-right:8px}
+.ck-tbl td.ck-nome{white-space:normal}
+.ck-nome .pill{margin-top:4px;font-size:11.5px}
+.ck-ok{color:var(--good);font-weight:600}.ck-falta{color:var(--muted)}
+.ck-aviso{display:flex;align-items:center;gap:14px;padding:14px 18px;border-color:var(--gold-line);background:var(--gold-wash)}
+.ck-aviso-i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--side);flex:none}
+.ck-aviso-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ck-aviso-t span{font-size:13.5px;color:var(--ink-2)}
+.nav-hoje{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:var(--gold);color:var(--side);border-radius:999px;padding:2px 7px}
+@media (max-width:640px){ .ck-aviso{flex-wrap:wrap} .ck-aviso .btn{width:100%;justify-content:center} .ck-prox{grid-template-columns:78px minmax(0,1fr)} .ck-prox .pill{grid-column:2;justify-self:start} }
 .rep-datas{display:flex;flex-wrap:wrap;gap:6px}
 .rep-d{border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:4px 11px;font:500 13px var(--f-body);cursor:pointer}
 .rep-d[aria-pressed="false"]{background:none;color:var(--muted);text-decoration:line-through;border-style:dashed}
@@ -1319,7 +1347,7 @@ function barras(items, o = {}) {
 /* ================= render ================= */
 let pendente = false;
 function agendar() { if (pendente) return; pendente = true; requestAnimationFrame(() => { pendente = false; render(); }); }
-const ROTAS = ['inicio', 'painel', 'agenda', 'atividades', 'praticas', 'eventos', 'midias', 'membros', 'produtos', 'relatorios', 'acesso'];
+const ROTAS = ['inicio', 'painel', 'checkin', 'agenda', 'atividades', 'praticas', 'eventos', 'midias', 'membros', 'produtos', 'relatorios', 'acesso'];
 function lerRota() {
   const r = location.hash.slice(1);
   const pqm = r.match(/^presenca\/([^/]+)\/([^/]+)$/);
@@ -1363,12 +1391,13 @@ function render() {
 }
 function renderNav() {
   const itens = [
-    ['inicio', 'Quem somos', 'info'], ['painel', 'Visão geral', 'home'], ['agenda', 'Agenda', 'cal'], ['atividades', 'Aulas e práticas', 'list'],
+    ['inicio', 'Quem somos', 'info'], ['painel', 'Visão geral', 'home'], ['checkin', 'Check-in na prática', 'pin'], ['agenda', 'Agenda', 'cal'], ['atividades', 'Aulas e práticas', 'list'],
     ['praticas', 'Campos de prática', 'hosp'], ['eventos', 'Eventos científicos', 'award'], ['midias', 'Fotos e vídeos', 'camera'], ['membros', 'Membros', 'users'], ['produtos', 'Produtos LAORTT', 'shirt']
   ];
   if (pode('relatorios')) itens.push(['relatorios', 'Relatório de práticas', 'file']);
   if (vePermissoes()) itens.push(['acesso', 'Permissões', 'shield']);
-  $('#nav').replaceChildren(...itens.map(([id, l, i]) => h('a', { href: '#' + id, 'aria-current': S.view === id ? 'page' : null }, ic(i), l)));
+  const temHoje = !S.previa && minhasPraticasDia(hoje()).some(o => etapasCheckin(o.a, meuMembroId(), o.r).passo < 3);
+  $('#nav').replaceChildren(...itens.map(([id, l, i]) => h('a', { href: '#' + id, 'aria-current': S.view === id ? 'page' : null }, ic(i), l, id === 'checkin' && temHoje ? h('span', { class: 'nav-hoje' }, 'hoje') : null)));
 }
 function renderWho() {
   const el = $('#who');
@@ -2330,7 +2359,7 @@ async function registrar(a, etapa) {
   const mid = meuMembroId(); const c = S.campos.get(a.campoId) || {};
   const g = geo(a.id);
   g.ocupado = true; g.msg = null; agendar();
-  const fim = (texto, tipo) => { g.ocupado = false; g.msg = { texto, tipo }; agendar(); };
+  const fim = (texto, tipo) => { g.ocupado = false; g.msg = { texto, tipo, etapa }; agendar(); };
   const j = janela(a, etapa), agora = new Date();
   if (!j) return fim('Esta prática não tem horário de início e fim cadastrado. Peça à direção de práticas para completar.', 'bad');
   if (agora < j.de || agora > j.ate) return fim(`A ${etapa} desta prática vale das ${hhmm(j.de)} às ${hhmm(j.ate)}.`, 'warn');
@@ -2351,7 +2380,7 @@ async function registrar(a, etapa) {
   try {
     if (etapa === 'entrada') await ref.set({ atividadeId: a.id, campoId: a.campoId, membroId: mid, data: a.data, entrada: dado });
     else await ref.update({ saida: dado });
-    fim(etapa === 'entrada' ? `Entrada registrada às ${hhmm(agora)}, a ${fmtDist(dist)} do local. No fim da prática, volte aqui para registrar a saída.` : `Saída registrada às ${hhmm(agora)}. Bom trabalho!`, 'ok');
+    fim(etapa === 'entrada' ? `Entrada registrada às ${hhmm(agora)}, a ${fmtDist(dist)} do local. Agora envie uma foto da prática; no fim, registre a saída.` : `Saída registrada às ${hhmm(agora)}. Bom trabalho!`, 'ok');
   } catch (e) {
     fim(e && e.code === 'permission-denied' ? 'O registro foi recusado: o horário pode ter passado ou as regras novas do banco ainda não foram publicadas. Fale com a direção de práticas.' : 'Falha ao registrar. Verifique a internet e tente de novo.', 'bad');
   }
@@ -2390,17 +2419,142 @@ function blocoPresenca(a, { compacto = false } = {}) {
       : h('div', { class: 'pq-msg ok' }, `Presença completa: ${fmtHoras(minutosRegistro(r, a))} registradas.`),
     compacto ? null : h('div', { class: 'fld-h' }, 'Sua localização é usada só no momento do registro, para conferir a distância até o campo. O painel guarda apenas a distância e a precisão do GPS.'));
 }
-/* Cartão "Presença de hoje" (Visão geral e Agenda): práticas de hoje em que o membro está na lista. */
+/* ================= aba "Check-in na prática" ================= */
+/* Tela única para o campo: entrada → foto → saída, só das práticas em que o nome do membro está na agenda. */
+function minhasPraticasDia(iso) {
+  const mid = meuMembroId(); if (!mid) return [];
+  return atividadesOrdenadas().filter(a => a.tipo === 'pratica' && a.data === iso && a.status !== 'cancelada')
+    .map(a => ({ a, x: listaDe(a).itens.find(i => i.membroId === mid) || null, r: registroDe(a.id, mid) }))
+    .filter(o => o.x || (o.r && o.r.entrada));
+}
+function proximasMinhas(n) {
+  const mid = meuMembroId(); if (!mid) return [];
+  const t = hoje();
+  return atividadesOrdenadas().filter(a => a.tipo === 'pratica' && a.data > t && a.status !== 'cancelada')
+    .map(a => ({ a, x: listaDe(a).itens.find(i => i.membroId === mid) || null })).filter(o => o.x).slice(0, n);
+}
+const ROTULO_CURTO = { confirmado: '✓ Confirmado', vaga: 'Aguardando', espera: 'Na espera', recusado: 'Retirado' };
+function pillEstado(x, curto = false) { if (!x) return null; const [cls, txt] = ROTULO_ESTADO[x.estado] || ['s-neutro', x.estado]; return h('span', { class: 'pill ' + cls }, curto ? ROTULO_CURTO[x.estado] || txt : txt); }
+function etapasCheckin(a, mid, r) {
+  const md = r && r.entrada ? midiaDaPratica(a, mid, r) : null;
+  return { md, passo: !r || !r.entrada ? 0 : !md ? 1 : !r.saida ? 2 : 3 };
+}
+function cartaoCheckin({ a, x, r }) {
+  const mid = meuMembroId(), g = geo(a.id), c = S.campos.get(a.campoId) || {};
+  const je = janela(a, 'entrada'), js = janela(a, 'saida'), agora = new Date();
+  const { md, passo } = etapasCheckin(a, mid, r);
+  const nFotos = r && r.entrada ? [...S.midias.values()].filter(m => m.atividadeId === a.id && m.membroId === mid).length : 0;
+  const quando = d => hhmm(tsDate(d.em) || new Date(d.local));
+  const passoEl = (i, titulo, icone, feito, detalhe) => h('li', { class: 'ck-passo' + (feito ? ' ok' : i === passo ? ' atual' : ''), 'aria-current': i === passo ? 'step' : null },
+    h('span', { class: 'ck-n', 'aria-hidden': 'true' }, feito ? ic('check', 15) : ic(icone, 15)),
+    h('div', { class: 'ck-pt' }, h('b', null, `${i + 1}. ${titulo}`), h('small', null, detalhe)));
+  const detEntrada = r && r.entrada ? `Feita às ${quando(r.entrada)}, a ${fmtDist(r.entrada.dist)} do campo` : je ? `Vale das ${hhmm(je.de)} às ${hhmm(je.ate)}` : 'Prática sem horário cadastrado';
+  const detFoto = md ? plural(nFotos, 'arquivo enviado', 'arquivos enviados') : 'Ao menos 1 foto ou vídeo, depois da entrada';
+  const detSaida = r && r.saida ? `Feita às ${quando(r.saida)} · ${fmtHoras(minutosRegistro(r, a))} de prática` : js ? `Vale das ${hhmm(js.de)} às ${hhmm(js.ate)}` : 'Prática sem horário cadastrado';
+
+  let acao;
+  if (passo === 0 || passo === 2) {
+    const etapa = passo === 0 ? 'entrada' : 'saida', jan = passo === 0 ? je : js;
+    const aberta = jan && agora >= jan.de && agora <= jan.ate;
+    acao = aberta || g.ocupado
+      ? h('button', { type: 'button', class: 'btn btn-primary btn-big', id: `ck-${etapa}-${a.id}`, disabled: g.ocupado, onclick: () => registrar(a, etapa) },
+          ic(g.ocupado ? 'clock' : 'pin', 20), h('span', null, g.ocupado ? 'Conferindo sua localização…' : etapa === 'entrada' ? 'Registrar entrada' : 'Registrar saída'))
+      : h('div', { class: 'pq-msg warn' }, !jan ? 'Esta prática não tem horário de início e fim. Avise a Diretoria de Práticas.'
+          : agora < jan.de ? `A ${etapa} abre às ${hhmm(jan.de)}. Deixe esta tela aberta: o botão aparece sozinho.`
+            : `O prazo da ${etapa} terminou às ${hhmm(jan.ate)}. Fale com a Diretoria de Práticas.`);
+  } else if (passo === 1) {
+    acao = pontePronta() && podeEnviarMidia(a)
+      ? h('button', { type: 'button', class: 'btn btn-gold btn-big', id: `ck-foto-${a.id}`, onclick: () => modalEnviarMidias(a) }, ic('camera', 20), h('span', null, 'Enviar foto da prática'))
+      : h('div', { class: 'pq-msg warn' }, 'O envio de fotos para o Google Drive ainda não foi configurado pela Presidência. Sem a foto, a saída não pode ser registrada.');
+  } else {
+    acao = h('div', { class: 'stack', style: 'gap:10px' },
+      h('div', { class: 'pq-msg ok' }, `Presença completa: ${fmtHoras(minutosRegistro(r, a))} registradas. Bom trabalho!`),
+      pontePronta() && podeEnviarMidia(a) ? btn('Enviar mais fotos', () => modalEnviarMidias(a), { kind: 'ghost', icon: 'camera', sm: true }) : null);
+  }
+  const aviso = x && x.estado !== 'confirmado' && passo < 3
+    ? h('div', { class: 'pq-msg warn' }, `Seu nome está como "${(ROTULO_ESTADO[x.estado] || [, x.estado])[1]}" neste horário. Você pode registrar, mas a Diretoria de Práticas vai conferir.`) : null;
+  const mapa = typeof c.lat === 'number' && typeof c.lng === 'number'
+    ? h('a', { class: 'btn btn-ghost btn-sm', href: `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`, target: '_blank', rel: 'noopener' }, ic('pin', 15), 'Como chegar') : null;
+  return h('section', { class: 'card ck-card' + (passo === 3 ? ' ck-fim' : ''), id: 'ck-' + a.id },
+    h('div', { class: 'ck-top' },
+      h('div', null, h('div', { class: 'eyebrow' }, horario(a)), h('div', { class: 'pq-campo' }, tituloAt(a)),
+        h('div', { class: 'card-s' }, [a.local || c.local, a.responsavel ? 'Preceptor: ' + a.responsavel : ''].filter(Boolean).join(' · '))),
+      pillEstado(x)),
+    h('ol', { class: 'ck-passos' },
+      passoEl(0, 'Entrada', 'pin', !!(r && r.entrada), detEntrada),
+      passoEl(1, 'Foto da prática', 'camera', !!md, detFoto),
+      passoEl(2, 'Saída', 'pin', !!(r && r.saida), detSaida)),
+    aviso,
+    g.msg && !(g.msg.tipo === 'ok' && ((g.msg.etapa === 'entrada' && passo >= 2) || (g.msg.etapa === 'saida' && passo === 3))) ? h('div', { class: 'pq-msg ' + g.msg.tipo, role: 'status' }, g.msg.texto) : null,
+    acao,
+    mapa ? h('div', { class: 'filters' }, mapa) : null);
+}
+function cardAcompanhamento() {
+  const doDia = atividadesOrdenadas().filter(a => a.tipo === 'pratica' && a.data === hoje() && a.status !== 'cancelada');
+  if (!doDia.length) return card('Acompanhamento de hoje', 'Visível para a Diretoria de Práticas e a Presidência', h('div', { class: 'card-s' }, 'Nenhuma prática cadastrada para hoje.'), { id: 'ck-acomp' });
+  const marca = (ok, txt) => h('span', { class: ok ? 'ck-ok' : 'ck-falta' }, ok ? txt : '—');
+  return card('Acompanhamento de hoje', 'Quem já registrou entrada, foto e saída em cada prática · visível para a Diretoria de Práticas e a Presidência',
+    h('div', { class: 'stack', style: 'gap:18px' }, doDia.map(a => {
+      const L = listaDe(a);
+      const ids = new Set(L.itens.map(i => i.membroId));
+      for (const r of S.registros.values()) if (r.atividadeId === a.id) ids.add(r.membroId);
+      const linhas = [...ids].map(id => {
+        const r = registroDe(a.id, id), x = L.itens.find(i => i.membroId === id), m = S.membros.get(id) || { nome: id };
+        const md = r && r.entrada ? midiaDaPratica(a, id, r) : null;
+        return h('tr', null, h('td', { class: 'ck-nome' }, h('div', null, m.nome), pillEstado(x, true) || h('span', { class: 'pill s-pendente' }, 'Fora da agenda')),
+          h('td', null, marca(!!(r && r.entrada), r && r.entrada ? hhmm(tsDate(r.entrada.em) || new Date(r.entrada.local)) : '')),
+          h('td', null, marca(!!md, '✓')),
+          h('td', null, marca(!!(r && r.saida), r && r.saida ? hhmm(tsDate(r.saida.em) || new Date(r.saida.local)) : '')));
+      });
+      return h('div', { class: 'sec', style: 'gap:6px' },
+        h('div', { class: 'slot-hora' }, ic('clock', 16), `${horario(a)} · ${tituloAt(a)}`),
+        linhas.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl ck-tbl' },
+          h('thead', null, h('tr', null, h('th', null, 'Membro'), h('th', null, 'Entrada'), h('th', null, 'Foto'), h('th', null, 'Saída'))),
+          h('tbody', null, linhas))) : h('div', { class: 'card-s' }, 'Ninguém na agenda deste horário.'));
+    })), { id: 'ck-acomp' });
+}
+function vCheckin() {
+  const mid = meuMembroId();
+  const head = pageHead('Check-in na prática', fmt(hoje(), { weekday: 'long', day: 'numeric', month: 'long' }));
+  const gestor = pode('checkins') || pode('presencas');
+  if (!mid) return h('div', { class: 'page' }, head, h('div', { class: 'pq' }, h('section', { class: 'card ck-card' },
+    h('div', { class: 'pq-msg bad' }, 'Seu e-mail não está vinculado ao seu nome na lista de membros. Peça à Presidência para fazer o vínculo em Permissões.'))),
+    gestor ? cardAcompanhamento() : null);
+  const doDia = minhasPraticasDia(hoje());
+  const prox = proximasMinhas(5);
+  const vazio = h('section', { class: 'card ck-card', id: 'ck-vazio' },
+    h('div', { class: 'pq-campo' }, 'Nenhuma prática sua hoje'),
+    h('div', { class: 'card-s' }, prox[0]
+      ? `Sua próxima prática: ${fmt(prox[0].a.data, { weekday: 'long', day: 'numeric', month: 'long' })}, ${horario(prox[0].a)}, em ${tituloAt(prox[0].a)}.`
+      : 'Coloque seu nome num horário da agenda. No dia da prática, ele aparece aqui.'),
+    h('div', { class: 'filters' }, btn('Abrir a agenda', () => { location.hash = 'agenda'; }, { kind: 'primary', icon: 'cal' })));
+  const proxCard = prox.length ? card('Próximas práticas com seu nome', 'Elas aparecem nesta aba no dia de cada uma',
+    h('div', { class: 'stack', style: 'gap:2px' }, prox.map(({ a, x }) => h('div', { class: 'ck-prox' },
+      h('span', { class: 'ck-prox-d' }, fmt(a.data, { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '')),
+      h('span', { class: 'ck-prox-t' }, `${horario(a)} · ${tituloAt(a)}`), pillEstado(x)))), { id: 'ck-proximas' }) : null;
+  const acomp = gestor ? cardAcompanhamento() : null;
+  return h('div', { class: 'page' }, head,
+    doDia.length ? null : acomp,
+    h('div', { class: 'pq' },
+      doDia.length ? doDia.map(cartaoCheckin) : vazio,
+      h('div', { class: 'fld-h' }, 'Aqui aparecem só as práticas de hoje em que seu nome está na agenda. A localização é lida apenas no momento do toque; o painel guarda só a distância até o campo.'),
+      proxCard),
+    doDia.length ? acomp : null);
+}
+/* A aba atualiza sozinha a cada 30 s, para o botão aparecer quando a janela de horário abrir. */
+setInterval(() => { if (S.view === 'checkin' && !document.hidden) agendar(); }, 30000);
+/* Aviso curto na Visão geral e na Agenda, levando para a aba. */
 function cardPresencaHoje() {
   const mid = meuMembroId();
   if (!mid || S.previa) return null;
-  const doDia = atividadesOrdenadas().filter(a => a.tipo === 'pratica' && a.data === hoje() && a.status !== 'cancelada');
-  const minhas = doDia.filter(a => listaDe(a).itens.some(x => x.membroId === mid) || registroDe(a.id, mid));
-  if (!minhas.length) return null;
-  return card('Presença de hoje', 'Registre a entrada ao chegar e a saída ao terminar a prática, com a localização do celular',
-    h('div', { class: 'stack', style: 'gap:18px' }, minhas.map(a => h('div', { class: 'sec', style: 'gap:8px' },
-      h('div', { class: 'slot-hora' }, ic('clock', 16), `${horario(a)} · ${tituloAt(a)}`, a.local ? h('span', { class: 'card-s', style: 'font-weight:400' }, ' · ' + a.local) : null),
-      blocoPresenca(a, { compacto: true })))), { id: 'presenca-hoje' });
+  const doDia = minhasPraticasDia(hoje());
+  if (!doDia.length) return null;
+  const falta = doDia.filter(o => etapasCheckin(o.a, mid, o.r).passo < 3).length;
+  return h('section', { class: 'card ck-aviso', id: 'presenca-hoje' },
+    h('span', { class: 'ck-aviso-i', 'aria-hidden': 'true' }, ic('pin', 20)),
+    h('div', { class: 'ck-aviso-t' }, h('b', null, falta ? 'Você tem prática hoje' : 'Presença de hoje completa'),
+      h('span', null, doDia.map(o => `${horario(o.a)} · ${tituloAt(o.a)}`).join('  |  '))),
+    btn(falta ? 'Abrir check-in' : 'Ver', () => { location.hash = 'checkin'; }, { kind: falta ? 'gold' : 'ghost', icon: falta ? 'pin' : null, id: 'ir-checkin' }));
 }
 /* Endereços antigos dos QR impressos (#presenca/...) continuam abrindo a presença do dia daquele campo. */
 function vPresenca() {
@@ -2826,7 +2980,7 @@ function vRelatorios() {
     h('div', { class: 'fld-h' }, 'Presença: vale a marcação da direção (P, F ou J); sem marcação, conta como presente quem registrou entrada e saída por localização. O relatório baixado tem o selo da liga, campos de assinatura e um código de verificação registrado no painel.'));
 }
 
-const VIEWS = { relatorios: vRelatorios, midias: vMidias, presenca: vPresenca, eventos: vEventos, produtos: vProdutos, painel: vPainel, agenda: vAgenda, atividades: vAtividades, praticas: vPraticas, membros: vMembros, acesso: vAcesso };
+const VIEWS = { checkin: vCheckin, relatorios: vRelatorios, midias: vMidias, presenca: vPresenca, eventos: vEventos, produtos: vProdutos, painel: vPainel, agenda: vAgenda, atividades: vAtividades, praticas: vPraticas, membros: vMembros, acesso: vAcesso };
 
 /* ================= gaveta e modal ================= */
 let focoAntes = null;
